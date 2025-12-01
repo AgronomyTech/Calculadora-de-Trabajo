@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Demanda de Trabajo</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .card { padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); max-width: 700px; }
+    label { font-weight: bold; }
+    select, input { padding: 6px; margin: 6px 0; width: 100%; }
+    button { padding: 10px 15px; margin-top: 10px; cursor: pointer; }
+    .result { margin-top: 20px; font-size: 1.2rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Calculadora de Demanda de Trabajo</h2>
+
+    <p>Cargar archivo CSV:</p>
+    <input type="file" id="csvFile" accept=".csv" />
+
+    <label>Filtrar por Mes:</label>
+    <select id="mes"></select>
+
+    <label>Filtrar por Cultivo:</label>
+    <select id="cultivo"></select>
+
+    <label>Filtrar por Cliente:</label>
+    <select id="cliente"></select>
+
+    <button onclick="calcular()">Calcular demanda de horas</button>
+
+    <div class="result" id="resultado"></div>
+  </div>
+
+<script>
+let data = [];
+
+function parseCSV(str) {
+  const rows = str.split(/\r?\n/).filter(r => r.trim() !== "");
+  const headers = rows.shift().split(',');
+  return rows.map(row => {
+    const values = row.split(',');
+    let obj = {};
+    headers.forEach((h, i) => obj[h.trim()] = values[i].trim());
+    return obj;
+  });
+}
+
+document.getElementById('csvFile').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt){
+    data = parseCSV(evt.target.result);
+    cargarFiltros();
+  }
+  reader.readAsText(file);
+});
+
+function cargarFiltros(){
+  cargarSelect('mes', [...new Set(data.map(d => d.Mes))]);
+  cargarSelect('cultivo', [...new Set(data.map(d => d.Cultivo))]);
+  cargarSelect('cliente', [...new Set(data.map(d => d.Cliente))]);
+}
+
+function cargarSelect(id, valores){
+  const select = document.getElementById(id);
+  select.innerHTML = '<option value="">(Todos)</option>';
+  valores.forEach(v => select.innerHTML += `<option value="${v}">${v}</option>`);
+}
+
+function calcular(){
+  const mes = document.getElementById('mes').value;
+  const cultivo = document.getElementById('cultivo').value;
+  const cliente = document.getElementById('cliente').value;
+
+  let filtrado = data;
+  if(mes) filtrado = filtrado.filter(d => d.Mes === mes);
+  if(cultivo) filtrado = filtrado.filter(d => d.Cultivo === cultivo);
+  if(cliente) filtrado = filtrado.filter(d => d.Cliente === cliente);
+
+  const totalHoras = filtrado.reduce((acc, row) => acc + (parseFloat(row.Horas) || 0), 0);
+  document.getElementById('resultado').textContent = `Demanda total: ${totalHoras} horas`;
+}
+</script>
+</body>
+</html>
